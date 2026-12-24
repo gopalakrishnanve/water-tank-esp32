@@ -192,9 +192,11 @@ void sendStatus() {
   HTTPClient http;
   if (!http.begin(client, statusUrl)) return;
 
+
+    
   String msg = "build " + String(FW_BUILD) +
                ", level " + String(level, 1) + " ft" +
-               ", free heap " + String(ESP.getFreeHeap()) +
+              // ", free heap " + String(ESP.getFreeHeap()) +
                ", uptime " + String(millis() / 60000) + " min";
   int failed = triedBuild();
   if (failed >= 0 && failed != FW_BUILD) {
