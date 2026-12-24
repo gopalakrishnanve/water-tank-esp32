@@ -217,7 +217,7 @@ void readLevel() {
   duration = pulseIn(ECHOPIN, HIGH);
   distance = ((duration / 2) * 0.343) * 0.00328;
   Serial.println("distance =" + String(distance));
-  level = 11.5 - distance;
+  level = 12 - distance;
   snprintf(buffer_d, sizeof(buffer_d), "L = %.1f ft", level);
   Serial.println(level);
 }
