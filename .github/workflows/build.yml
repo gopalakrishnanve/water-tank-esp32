@@ -1,0 +1,45 @@
+name: Build and release firmware
+
+on:
+  push:
+    branches: [main]
+    paths: ["water_tank/**", ".github/workflows/build.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      ESP32_INDEX: https://raw.githubusercontent.com/espressif/arduino-esp32/gh-pages/package_esp32_index.json
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: arduino/setup-arduino-cli@v2
+
+      - name: Install ESP32 core
+        run: |
+          arduino-cli core update-index --additional-urls "$ESP32_INDEX"
+          arduino-cli core install esp32:esp32@3.3.13 --additional-urls "$ESP32_INDEX"
+
+      - name: Install libraries
+        run: |
+          arduino-cli lib update-index
+          arduino-cli lib install "MD_Parola" "MD_MAX72XX" "ArduinoJson"
+
+      - name: Compile
+        run: |
+          arduino-cli compile --fqbn esp32:esp32:esp32:PartitionScheme=min_spiffs \
+            --build-property "compiler.cpp.extra_flags=-DFW_BUILD=${{ github.run_number }}" \
+            --output-dir out water_tank
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp out/water_tank.ino.bin firmware.bin
+          echo "${{ github.run_number }}" > version.txt
+          gh release create "build-${{ github.run_number }}" firmware.bin version.txt \
+            --title "Build ${{ github.run_number }}" --notes "Commit ${{ github.sha }}" --latest
